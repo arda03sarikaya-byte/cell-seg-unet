@@ -23,8 +23,8 @@ below 25 pixels. These are specks, and the original authors use the same limit.
 
 **Target.** `instances_to_classes` marks the outermost pixels of each nucleus as boundary.
 `classes_to_instances` is the way back: it labels the interiors, grows them by up to three
-pixels, and keeps only pixels that the network called nucleus. On the real masks of the
-data set, going to classes and back restores the nuclei almost perfectly: the object F1 is
+pixels, and keeps only pixels that the network called interior or boundary. It then removes
+results below 25 pixels. On the real masks of the data set, going to classes and back restores the nuclei almost perfectly: the object F1 is
 above 0.999 at every threshold in each of the three subsets. So this format does not limit
 the scores in practice.
 
@@ -41,16 +41,18 @@ image is as realistic as the original, and the network sees more variety.
 **Convolution.** A 3x3 convolution moves a small window over the image. At each position it
 multiplies the nine values below the window with nine weights and adds them up. One set of
 weights can react to an edge, another to a bright spot. Training finds the weights. Each set
-of weights gives one output image, called a channel. The same weights are used everywhere, so
-a nucleus is recognised in the same way at any position.
+of weights gives one output image, called a channel. In later layers the input has many
+channels. The window then covers all of them, with nine weights for each input channel. The
+same weights are used everywhere, so a nucleus is recognised in a similar way at any position.
 
 **Batch norm and ReLU.** Batch norm rescales each channel to a similar range, which makes
 training more stable. ReLU replaces negative values with zero. Without such a non-linear step,
-many convolutions in a row would be no more powerful than one.
+many convolutions in a row could be replaced by one larger convolution.
 
 **Encoder.** Each level applies two convolutions, then halves the image and keeps the largest
-of every 2x2 pixels. After four levels, one position summarises a region of 140 x 140 input
-pixels. A typical nucleus here is about 30 pixels wide. So the network can see a nucleus and
+of every 2x2 pixels. With `--depth 4` the image is halved four times, and two more
+convolutions follow at the lowest level. One position there depends on a region of 140 x 140
+input pixels. A typical nucleus here is about 30 pixels wide. So the network can see a nucleus and
 its neighbours. The price is that exact positions are lost.
 
 **Decoder.** Each level doubles the image size with a transposed convolution, then applies two
@@ -73,9 +75,11 @@ The loss is one number that says how wrong the network is. Training changes the 
 direction that makes it smaller.
 
 - **Cross-entropy** looks at each pixel alone. It is the negative logarithm of the probability
-  that the network gave to the correct class. A confident mistake costs a lot.
-- **Dice loss** looks at each class as a whole. It is one minus the overlap between predicted
-  and true pixels of the class, and every class counts the same.
+  that the network gave to the correct class, averaged over all pixels. A confident mistake
+  costs a lot.
+- **Dice loss** looks at each class as a whole, over all crops of the batch. It is one minus
+  the Dice score of the class (see the metrics below), and every class counts the same. It uses
+  the predicted probabilities, because a hard choice of one class has no useful gradient.
 
 The boundary class covers only about 2.5 % of all pixels in this data set. With cross-entropy
 alone, a network that ignores boundaries would lose little. Dice loss makes this expensive.
@@ -92,10 +96,12 @@ by `evaluate.py`.
 
 - **Pixel Dice** is twice the shared area divided by the sum of both areas. **Pixel IoU** is
   the shared area divided by the combined area. Both compare nucleus with background, and 1
-  is perfect. They do not notice when two nuclei are merged into one.
+  is perfect. The pixels of all images are counted together. Both metrics hardly notice when
+  two nuclei are merged into one.
 - **Object F1** counts nuclei. A predicted nucleus is correct if its IoU with a true nucleus
   is above a threshold. Predictions without a partner are false positives. True nuclei without
-  a partner are false negatives. F1 is `2 TP / (2 TP + FP + FN)`. A nucleus that is missed,
+  a partner are false negatives. F1 is `2 TP / (2 TP + FP + FN)`, with the counts added up over
+  all images. A nucleus that is missed,
   split or merged lowers it. A low threshold asks "was it found?", a high threshold asks
   "is the outline exact?". The mean over all thresholds summarises both.
 
@@ -107,6 +113,7 @@ by `evaluate.py`.
 | Padded convolutions | Output and input have the same size, simple code | Predictions near the image edge rely on artificial pixels |
 | Batch norm | More stable training | Depends on the batch, so very small batches are noisier |
 | Cross-entropy plus Dice | Handles the rare boundary class | Both terms have equal weight, which was not tuned |
+| Adam optimiser | Adapts the step size of each weight | The learning rate must still be chosen |
 | Flips and crops only | Easy to check, realistic for nuclei | Less variety than with elastic deformation |
 | Official split | Same test images as other work | One fixed split shows no variation between splits |
 | All images in memory | No loading code in worker processes | Would not work for a very large data set |
@@ -119,8 +126,12 @@ by `evaluate.py`.
 - A nucleus so thin that it has no interior pixel cannot be recovered.
 - All images come from one experiment with one cell type. A good test score would not show
   that the model works on other microscopes or tissues.
-- The same seed can give slightly different results on different devices, because some GPU
-  operations are not fully deterministic.
+- If no crop of a batch has a nucleus, the Dice loss of the two nucleus classes stays high until
+  their predicted probabilities are almost zero everywhere. Very small batches make this more
+  likely.
+- The same seed fixes the random choices, but the results can still differ slightly. Devices
+  round differently, and some GPU operations are not deterministic even on one device. The code
+  does not switch on the deterministic mode of PyTorch.
 
 ## Ten interview questions
 
@@ -163,7 +174,8 @@ matching test list. The rule for the user is to run the test only once the setti
 
 **9. What does `model.eval()` change here?**
 Only batch norm. In training it uses the mean and variance of the current batch. In evaluation
-it uses running averages from training, so the result for one image does not depend on others.
+it uses running averages from training, so the result for one image does not depend on the
+other images in the batch. It does not switch off gradients. `torch.inference_mode()` does that.
 
 **10. What would you try next?**
 First repeat the training with several seeds, to see how large random differences are. Then
