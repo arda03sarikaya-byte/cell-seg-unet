@@ -24,9 +24,9 @@ below 25 pixels. These are specks, and the original authors use the same limit.
 **Target.** `instances_to_classes` marks the outermost pixels of each nucleus as boundary.
 `classes_to_instances` is the way back: it labels the interiors, grows them by up to three
 pixels, and keeps only pixels that the network called interior or boundary. It then removes
-results below 25 pixels. On the real masks of the data set, going to classes and back restores the nuclei almost perfectly: the object F1 is
-above 0.999 at every threshold in each of the three subsets. So this format does not limit
-the scores in practice.
+results below 25 pixels. On the real masks of the data set, going to classes and back
+restores the nuclei almost perfectly: the object F1 is above 0.999 at every threshold in each
+of the three subsets. So this format does not limit the scores in practice.
 
 **Brightness.** `normalise` scales each image by its own 1st and 99.8th percentile. Nuclei
 then have similar values in dim and bright images. A few hot pixels cannot distort the scale,
