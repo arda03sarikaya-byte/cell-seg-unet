@@ -4,7 +4,7 @@ A small PyTorch project that finds cell nuclei in fluorescence microscopy images
 labels every pixel as background, nucleus interior or nucleus boundary. A short
 post-processing step turns these labels into separate nuclei.
 
-Built in December 2026 with AI coding agents (Claude Code); every design choice is explained in WALKTHROUGH.md.
+Built in December 2026 with AI coding agents (Claude Code); the main design choices are explained in WALKTHROUGH.md.
 
 ## Sources
 
