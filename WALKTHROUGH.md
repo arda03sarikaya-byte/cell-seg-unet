@@ -152,7 +152,8 @@ also holds the other way round, so matches are one-to-one.
 
 **7. Why does the mask need special care in augmentation?**
 It must get exactly the same crop and flips as the image. Otherwise the network learns from
-wrong labels. A test uses a mask that is computed from the image, so that any shift is noticed.
+wrong labels. A test gives every pixel its own value and uses the same values as the mask, so
+that any shift is noticed.
 Crops and flips also move pixels without interpolation, so class numbers stay valid.
 
 **8. How do you prevent information from leaking into the test score?**

@@ -53,6 +53,16 @@ def test_parser_accepts_all_images():
     assert args.max_train_images == "all"
 
 
+@pytest.mark.parametrize("missing", ["--checkpoint", "--out-dir", "--panels"])
+def test_evaluation_parser_refuses_a_call_with_a_missing_argument(missing, capsys):
+    arguments = {"--checkpoint": "a", "--out-dir": "b", "--panels": "1"}
+    del arguments[missing]
+    with pytest.raises(SystemExit) as error:
+        evaluate.parse_args(as_list(arguments))
+    assert error.value.code != 0
+    assert f"the following arguments are required: {missing}" in capsys.readouterr().err
+
+
 def write_synthetic_data_set(folder) -> None:
     """Eight 40 x 52 images with one bright square each, in the layout of BBBC039."""
     for name in ("images", "masks", "metadata"):

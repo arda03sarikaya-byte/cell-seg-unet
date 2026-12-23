@@ -57,15 +57,15 @@ def test_touching_nuclei_survive_the_round_trip_through_classes():
 
 
 def test_augmentation_keeps_image_and_mask_aligned():
-    # The mask is a function of the image, so any misalignment breaks the relation.
+    # Every pixel has its own value and the mask repeats it, so any misalignment shows.
     image = np.arange(30 * 40, dtype=np.float32).reshape(30, 40)
-    classes = image.astype(int) % 3
+    classes = image.astype(int)
     rng = np.random.default_rng(0)
     corners = set()
     for _ in range(50):
         crop, crop_classes = random_crop_and_flip(image, classes, 16, rng)
         assert crop.shape == crop_classes.shape == (16, 16)
-        assert np.array_equal(crop_classes, crop.astype(int) % 3)
+        assert np.array_equal(crop_classes, crop.astype(int))
         corners.add((crop[0, 0] < crop[-1, 0], crop[0, 0] < crop[0, -1]))
     assert len(corners) == 4  # all combinations of the two flips occurred
 
