@@ -33,13 +33,18 @@ Different:
 
 - Convolutions are padded, so the output has the size of the input. The paper uses unpadded
   convolutions and gets a smaller output.
+- Prediction runs on the whole image, which is mirrored at the edge only to reach a divisible
+  size. The paper predicts large images in overlapping tiles with mirrored context.
 - Batch norm follows every 3x3 convolution. The paper has no batch norm.
 - There is no dropout. The paper uses it at the end of the encoder.
-- The loss is cross-entropy plus Dice loss. The paper uses cross-entropy with a weight map
-  that is high between touching cells.
+- The loss is unweighted cross-entropy plus Dice loss. The paper uses cross-entropy with a
+  weight map that balances the classes and is high between touching cells.
 - There are three classes, with an own class for the boundary. The paper separates touching
   cells with the weight map.
-- Augmentation is random crops and flips. The paper also uses elastic deformation.
+- Augmentation is random crops and flips. The paper uses shifts, rotations, changes of the
+  grey values and elastic deformation.
+- The crop size and the batch size are free. The paper trains on tiles of 572 x 572 pixels,
+  one per step.
 - The optimiser is Adam. The paper uses stochastic gradient descent with high momentum.
 - Weights start from the PyTorch default initialisation. The paper uses He initialisation.
 - The number of channels and levels is free. The paper starts with 64 channels and halves
