@@ -32,8 +32,9 @@ Test list (50 images), checkpoint of epoch 144:
 | Pixel Dice | 0.970 | Twice the shared nucleus pixels of prediction and ground truth, divided by the sum of their nucleus pixels. |
 | Pixel IoU | 0.942 | The shared nucleus pixels of prediction and ground truth, divided by the pixels that are nucleus in either one. |
 
-The checkpoint was chosen on the validation images, and after training "the best checkpoint of
-run 2 was evaluated once on the 50 test images".
+The checkpoint was chosen on the validation images. The test images were used once, after
+training. This is one run with one seed (0). The run was not repeated, so the spread between
+runs is not measured.
 
 The machine had 4 CPU cores and no GPU. The run took 11730.0 s (195.5 minutes) with a peak
 memory of 3813236 kB (about 3.64 GiB).
@@ -45,8 +46,9 @@ separate neighbouring nuclei.*
 
 The full record is in [results/MEASURED.md](results/MEASURED.md).
 
-The trained checkpoint file is not in the repository; the command above reproduces it
-(measured run time: 11730.0 s on the machine above).
+The trained checkpoint file is not in the repository. The command above trains the model again
+from the same seed (measured run time: 11730.0 s on the machine above). Whether a second run
+gives an identical checkpoint was not tested.
 
 These numbers were not compared with published results for BBBC039.
 
