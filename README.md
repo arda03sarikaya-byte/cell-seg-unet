@@ -48,7 +48,8 @@ Different:
 ## Compared with the evaluation of Caicedo et al.
 
 The same: the official image lists, objects matched by intersection over union (IoU), F1 at
-the IoU thresholds 0.50, 0.55, ..., 0.95, and annotations below 25 pixels removed.
+the IoU thresholds 0.50, 0.55, ..., 0.95, and annotations below 25 pixels removed (the limit
+in the preprocessing settings of the reference code).
 
 Different:
 
