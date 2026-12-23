@@ -17,7 +17,38 @@ Built in December 2026 with AI coding agents (Claude Code); the main design choi
 
 ## Results
 
-Results: not measured yet
+One training run of 150 epochs with all 100 training images and the official split:
+
+```sh
+.venv/bin/python -u -m cellseg.train --epochs 150 --batch-size 8 --crop-size 256 --learning-rate 0.001 --seed 0 --max-train-images all --base-width 32 --depth 4 --split official --run-dir runs/run2-150epochs
+```
+
+Test list (50 images), checkpoint of epoch 144:
+
+| Metric | Value | What it measures |
+|---|---|---|
+| Object F1 at IoU 0.50 | 0.923 | F1 over whole nuclei, where a predicted nucleus is correct if its IoU with a true nucleus is above 0.50; missed and extra nuclei lower it. |
+| Mean object F1, IoU 0.50 to 0.95 | 0.833 | The average of the object F1 at the IoU thresholds 0.50, 0.55, ..., 0.95. |
+| Pixel Dice | 0.970 | Twice the shared nucleus pixels of prediction and ground truth, divided by the sum of their nucleus pixels. |
+| Pixel IoU | 0.942 | The shared nucleus pixels of prediction and ground truth, divided by the pixels that are nucleus in either one. |
+
+The checkpoint was chosen on the validation images, and after training "the best checkpoint of
+run 2 was evaluated once on the 50 test images".
+
+The machine had 4 CPU cores and no GPU. The run took 11730.0 s (195.5 minutes) with a peak
+memory of 3813236 kB (about 3.64 GiB).
+
+![Image, ground truth and prediction for one test image](results/run2-150epochs/test/IXMtest_A09_s1_w1CE70AD49-290D-4312-82E6-CDC717F32637.png)
+
+*The first test image in list order: image, ground truth and prediction. The colours only
+separate neighbouring nuclei.*
+
+The full record is in [results/MEASURED.md](results/MEASURED.md).
+
+The trained checkpoint file is not in the repository; the command above reproduces it
+(measured run time: 11730.0 s on the machine above).
+
+These numbers were not compared with published results for BBBC039.
 
 ## Compared with the U-Net paper
 
@@ -86,7 +117,8 @@ Licence line of the collection:
 ## Setup
 
 Python 3.13 is needed. The project was tested on macOS with an Apple chip.
-`requirements.txt` also lists the Linux and Windows packages, but these were not tested.
+`requirements.txt` also lists the Linux and Windows packages. The Linux setup was tested in one
+cloud container without a GPU; the Windows packages were not tested.
 
 ```sh
 python3.13 -m venv .venv
