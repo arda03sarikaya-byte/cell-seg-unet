@@ -16,14 +16,18 @@ SHA256 = {
 TIMEOUT_SECONDS = 60
 
 
-def download(url: str, path: Path) -> None:
-    """Write to a .part file first, so that a broken download never looks complete."""
+def download(url: str, path: Path, expected_sha256: str) -> None:
+    """Write to a .part file and rename it only after the hash check.
+
+    A broken or wrong download therefore never blocks the next attempt.
+    """
     partial = path.with_name(path.name + ".part")
     with urllib.request.urlopen(url, timeout=TIMEOUT_SECONDS) as response:
         if not response.url.startswith(BASE_URL):
             raise SystemExit(f"Refused: {url} redirects to {response.url}")
         with open(partial, "wb") as file:
             shutil.copyfileobj(response, file)
+    verify(partial, expected_sha256)
     partial.replace(path)
 
 
@@ -47,27 +51,28 @@ def unpack(archive: Path, target: Path) -> None:
         zip_file.extractall(root, [name for name in names if not name.startswith("__MACOSX")])
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument(
         "--verify-only",
         action="store_true",
         help="check the archives on disk; do not download or unpack",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     archives = args.data_dir / "archives"
     if not args.verify_only:
         archives.mkdir(parents=True, exist_ok=True)
     for name, expected_sha256 in SHA256.items():
         archive = archives / name
-        if not archive.exists():
-            if args.verify_only:
-                raise SystemExit(f"Missing archive: {archive}")
+        if archive.exists():
+            verify(archive, expected_sha256)
+        elif args.verify_only:
+            raise SystemExit(f"Missing archive: {archive}")
+        else:
             print(f"Downloading {BASE_URL + name}")
-            download(BASE_URL + name, archive)
-        verify(archive, expected_sha256)
+            download(BASE_URL + name, archive, expected_sha256)
         if not args.verify_only:
             unpack(archive, args.data_dir / "BBBC039")
     print("All archives match the pinned hashes.")

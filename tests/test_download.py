@@ -1,8 +1,64 @@
+import hashlib
+import io
 import zipfile
 
 import pytest
 
-from cellseg.download_data import unpack, verify
+from cellseg import download_data
+from cellseg.download_data import BASE_URL, unpack, verify
+
+
+class FakeResponse(io.BytesIO):
+    def __init__(self, content: bytes, url: str):
+        super().__init__(content)
+        self.url = url
+
+
+@pytest.fixture
+def fake_host(monkeypatch):
+    """Replace the network by one small archive, and return a function that sets the answer."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zip_file:
+        zip_file.writestr("images/a.tif", "a")
+    good = buffer.getvalue()
+    monkeypatch.setattr(download_data, "SHA256", {"a.zip": hashlib.sha256(good).hexdigest()})
+
+    def serve(content: bytes = good, final_url: str | None = None) -> None:
+        monkeypatch.setattr(
+            download_data.urllib.request,
+            "urlopen",
+            lambda url, timeout: FakeResponse(content, final_url or url),
+        )
+
+    return serve
+
+
+def test_download_verifies_and_unpacks(tmp_path, fake_host):
+    fake_host()
+    download_data.main(["--data-dir", str(tmp_path)])
+    assert (tmp_path / "BBBC039" / "images" / "a.tif").read_text() == "a"
+    download_data.main(["--data-dir", str(tmp_path), "--verify-only"])
+
+
+def test_wrong_download_is_refused_and_does_not_block_the_next_attempt(tmp_path, fake_host):
+    fake_host(content=b"cut off")
+    with pytest.raises(SystemExit, match="Refused"):
+        download_data.main(["--data-dir", str(tmp_path)])
+    assert not (tmp_path / "BBBC039").exists()
+    assert not (tmp_path / "archives" / "a.zip").exists()
+    fake_host()
+    download_data.main(["--data-dir", str(tmp_path)])
+    assert (tmp_path / "BBBC039" / "images" / "a.tif").exists()
+
+
+@pytest.mark.parametrize(
+    "final_url", ["https://example.org/a.zip", BASE_URL.replace("https", "http") + "a.zip"]
+)
+def test_redirect_away_from_the_official_host_is_refused(tmp_path, fake_host, final_url):
+    fake_host(final_url=final_url)
+    with pytest.raises(SystemExit, match="redirects"):
+        download_data.main(["--data-dir", str(tmp_path)])
+    assert not (tmp_path / "BBBC039").exists()
 
 
 def test_archive_with_another_hash_is_refused(tmp_path):
