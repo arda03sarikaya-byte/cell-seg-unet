@@ -1,0 +1,8 @@
+torch
+numpy
+tifffile
+pillow
+scikit-image
+matplotlib
+pytest
+setuptools
